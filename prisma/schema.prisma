@@ -1,0 +1,61 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  username          String    @unique @default("operator_pending") 
+  password          String    @default("password_pending") 
+  country           String    @default("KENYA")
+  emailVerified     Boolean   @default(false)
+  verificationCode  String?   
+  verificationExpiry DateTime? 
+  
+  phoneNumber       String?   @unique
+  name              String?
+  githubUsername    String?
+  isGithubConnected Boolean   @default(false)
+  bots              Bot[]
+  coins             Float     @default(0.0)
+  transactions      Transaction[] 
+}
+
+model Bot {
+  id                String    @id @default(cuid())
+  name              String
+  description       String?
+  containerId       String?   @unique
+  status            String    @default("OFFLINE")
+  deploymentMethod  String    @default("GITHUB")
+  githubRepo        String?   
+  sessionId         String?   
+  userId            String
+  user              User      @relation(fields: [userId], references: [id])
+  envVars           Json?     
+  createdAt         DateTime  @default(now())
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   
+  amount      Float    
+  kesAmount   Float?   
+  description String   
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+enum Plan {
+  FREE
+  PRO
+  ULTRA
+}

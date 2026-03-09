@@ -10,11 +10,22 @@ export async function toggleBot(botId: string, action: 'START' | 'STOP') {
     if (!bot) throw new Error("Bot not found");
 
     if (action === 'START') {
-      // Cost: 10 coins per deployment
+      // 1. Verify user has enough coins first (without spending)
+      const user = await prisma.user.findUnique({ where: { id: bot.userId } });
+      if (!user || user.coins < 10) {
+        throw new Error("Insufficient coins to start instance.");
+      }
+
+      // 2. Attempt to Start Container
+      await handleBotLifecycle(botId, action);
+
+      // 3. ONLY charge if it started successfully
       await spendCoinsForDeployment(bot.userId, bot.name);
+    } else {
+      // Stopping is free
+      await handleBotLifecycle(botId, action);
     }
 
-    await handleBotLifecycle(botId, action);
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/instances');
     revalidatePath(`/dashboard/apps/${botId}`);

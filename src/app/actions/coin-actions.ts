@@ -7,18 +7,22 @@ import { logTransaction } from '@/lib/transaction-service';
 /**
  * Update balance when M-Pesa payment is confirmed
  */
-export async function creditUserAccount(phone: string, amount: number) {
+export async function creditUserAccount(phone: string, amount: number, receipt?: string) {
   const user = await prisma.user.findUnique({ where: { phoneNumber: phone } });
-  if (!user) throw new Error("User not found for phone: " + phone);
+  if (!user) {
+    console.error(`User not found for phone: ${phone}. Payment ${receipt} unallocated.`);
+    throw new Error("User not found");
+  }
 
-  return await processMpesaDeposit(user.id, amount);
+  return await processMpesaDeposit(user.id, amount, receipt);
 }
 
 /**
  * Atomic transaction for depositing coins
  */
-export async function processMpesaDeposit(userId: string, amount: number) {
+export async function processMpesaDeposit(userId: string, amount: number, receipt?: string) {
   const { totalCoins, isFirstPurchase } = await calculateAndAwardCoins(userId, amount);
+  const description = `${isFirstPurchase ? "First Purchase Bonus" : "Coin Top-up"} ${receipt ? `[Ref: ${receipt}]` : ""}`;
 
   await prisma.$transaction([
     // 1. Update Balance
@@ -32,7 +36,7 @@ export async function processMpesaDeposit(userId: string, amount: number) {
         userId,
         type: 'DEPOSIT',
         amount: totalCoins,
-        description: isFirstPurchase ? "First Purchase Bonus Applied" : "Coin Top-up",
+        description: description,
         kesAmount: amount
       }
     })

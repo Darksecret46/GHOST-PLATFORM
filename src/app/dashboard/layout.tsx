@@ -1,6 +1,8 @@
 import Sidebar from '@/components/Sidebar';
 import { ShieldCheck, Bell, Search, ChevronDown } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export default function DashboardLayout({
   children,
 }: {

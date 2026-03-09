@@ -1,16 +1,13 @@
-import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 import BotManager from "@/components/BotManager";
 import { Server, Plus } from "lucide-react";
 import Link from "next/link";
 import { Bot } from "@/lib/types";
 
-export default async function InstancesPage() {
-  const user = await prisma.user.findUnique({
-    where: { email: 'test@example.com' },
-    include: { bots: true }
-  });
+export const dynamic = 'force-dynamic';
 
-  if (!user) return <div>User not found</div>;
+export default async function InstancesPage() {
+  const user = await auth();
 
   return (
     <div className="space-y-8">

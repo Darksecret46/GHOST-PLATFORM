@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 import BotManager from "@/components/BotManager";
 import MegaCoinShop from "@/components/MegaShop";
 import Leaderboard from "@/components/Leaderboard";
@@ -8,15 +8,7 @@ import { Server as ServerIcon, Zap as ZapIcon, Plus as PlusIcon, Landmark, Globe
 import { Bot } from "@/lib/types";
 
 export default async function DashboardPage() {
-  const user = await prisma.user.findUnique({
-    where: { email: 'test@example.com' },
-    include: { 
-      bots: true,
-      transactions: { orderBy: { createdAt: 'desc' }, take: 5 }
-    }
-  });
-
-  if (!user) return <div className="p-20 text-center text-red-500 font-mono tracking-widest uppercase">GHOST.SYSTEMS // UNAUTHORIZED_ACCESS</div>;
+  const user = await auth();
 
   const topUsers = await getLeaderboardData();
 

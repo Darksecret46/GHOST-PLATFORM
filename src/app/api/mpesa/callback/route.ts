@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { creditUserAccount } from '@/app/actions/coin-actions';
+import { prisma } from '@/lib/prisma';
 
 interface MpesaCallbackItem {
   Name: string;
@@ -16,14 +17,27 @@ export async function POST(req: Request) {
       const meta = result.CallbackMetadata.Item;
       const phoneItem = meta.find((i: MpesaCallbackItem) => i.Name === "PhoneNumber");
       const amountItem = meta.find((i: MpesaCallbackItem) => i.Name === "Amount");
+      const receiptItem = meta.find((i: MpesaCallbackItem) => i.Name === "MpesaReceiptNumber");
 
       const phone = phoneItem ? phoneItem.Value : null;
       const amount = amountItem ? amountItem.Value : 0;
+      const receipt = receiptItem ? receiptItem.Value : null;
 
-      if (phone) {
+      if (phone && receipt) {
+        // Check if this transaction was already processed
+        const existingTx = await prisma.transaction.findFirst({
+          where: { description: { contains: String(receipt) } }
+        });
+
+        if (existingTx) {
+          console.log(`Duplicate M-Pesa callback received for receipt: ${receipt}`);
+          return NextResponse.json({ ResultCode: 0, ResultDesc: "Success (Duplicate)" });
+        }
+
         // Credit user with coins based on pricing logic
-        await creditUserAccount(String(phone), Number(amount));
-        console.log(`Payment of ${amount} confirmed for ${phone}. Coins awarded.`);
+        await creditUserAccount(String(phone), Number(amount), String(receipt));
+        
+        console.log(`Payment of ${amount} confirmed for ${phone}. Receipt: ${receipt}`);
       }
     }
 
